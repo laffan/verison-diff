@@ -1,0 +1,14 @@
+{
+  "name": "version-diff",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sentence-level diff for prose, as a static web app.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server -c-1 -p 8080 .",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
