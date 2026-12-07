@@ -197,7 +197,7 @@ button.link:hover { color: var(--fg); }
   resize: none;
   border: none;
   outline: none;
-  padding: 28px 32px;
+  padding: 28px max(32px, calc((100% - 68ch) / 2));
   background: var(--surface);
   color: var(--fg);
   font-family: var(--prose);

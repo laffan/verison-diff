@@ -134,9 +134,14 @@ function setMode(mode) {
   document.body.dataset.mode = mode;
   ui.mode.textContent = mode === 'edit' ? 'Compare' : 'Edit';
   if (mode === 'edit') {
-    for (const side of SIDES) ui[side].editor.value = state[side].text;
+    for (const side of SIDES) {
+      const ed = ui[side].editor;
+      ed.value = state[side].text;
+      ed.setSelectionRange(0, 0);
+      ed.scrollTop = 0;
+    }
     ui.stats.replaceChildren();
-    ui.left.editor.focus();
+    ui.left.editor.focus({ preventScroll: true });
   } else {
     compare();
   }
