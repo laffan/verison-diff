@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Version Diff</title>
+  <meta name="description" content="Sentence-level diff for prose.">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/ui/app.js"></script>
+</head>
+<body data-mode="compare">
+  <header class="bar">
+    <h1 class="brand">Version Diff</h1>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <div class="actions">
+      <label class="toggle" title="Keep both sides scrolled to matching sentences">
+        <input type="checkbox" id="sync" checked> Sync scroll
+      </label>
+      <button type="button" id="swap" title="Swap left and right">Swap</button>
+      <button type="button" id="mode" class="primary">Edit</button>
+    </div>
+  </header>
+
+  <main class="panes">
+    <section class="pane" data-side="left" aria-label="Original">
+      <div class="pane-head">
+        <span class="name">Original</span>
+        <button type="button" class="open link">Open…</button>
+      </div>
+      <div class="pane-body" tabindex="0">
+        <div class="doc"></div>
+        <textarea spellcheck="false" placeholder="Paste the original text here"></textarea>
+      </div>
+    </section>
+
+    <section class="pane" data-side="right" aria-label="Revised">
+      <div class="pane-head">
+        <span class="name">Revised</span>
+        <button type="button" class="open link">Open…</button>
+      </div>
+      <div class="pane-body" tabindex="0">
+        <div class="doc"></div>
+        <textarea spellcheck="false" placeholder="Paste the revised text here"></textarea>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
