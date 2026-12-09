@@ -2,36 +2,58 @@
 // keeping the document's own text and whitespace.
 
 const CLASS = { equal: 'eq', edited: 'ed', removed: 'rm', added: 'ad' };
+const LABEL = { ed: 'edited', ad: 'added', rm: 'removed', mv: 'moved' };
+
+/** The kind of change an op shows as: 'eq', 'ed', 'ad', 'rm' or 'mv'. */
+export function opKind(op) {
+  return op.movedTo !== undefined ? 'mv' : CLASS[op.type];
+}
 
 /**
  * @param {HTMLElement} container
  * @param {import('../engine/align.js').DiffResult} result
  * @param {'left' | 'right'} side
- * @returns {HTMLElement[][]} the span(s) for each sentence index
+ * @param {null | 'ed' | 'ad' | 'rm' | 'mv'} [filter] show only this kind of
+ *   sentence, with a divider wherever other text was left out
+ * @returns {HTMLElement[]} the span for each sentence index (missing if filtered out)
  */
-export function renderSide(container, result, side) {
+export function renderSide(container, result, side, filter = null) {
   const doc = result[side];
   const opOf = side === 'left' ? result.leftOp : result.rightOp;
   const els = new Array(doc.sentences.length);
   const frag = document.createDocumentFragment();
 
-  if (doc.sentences.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Nothing here yet. Open a file, drop one here, or press Edit to paste text.';
-    frag.append(empty);
-  }
+  let p = null;
+  let para = -1;
+  let cursor = -1;
+  let skipped = false;
+  let shown = 0;
 
-  for (const para of doc.paragraphs) {
-    const p = document.createElement('p');
-    p.className = 'para';
-    let cursor = -1;
-    for (const si of para.sentences) {
+  for (const paragraph of doc.paragraphs) {
+    for (const si of paragraph.sentences) {
       const s = doc.sentences[si];
+      const op = result.ops[opOf[si]];
+      if (filter && opKind(op) !== filter) { skipped = true; continue; }
+
+      if (p && skipped) {
+        const gap = document.createElement('div');
+        gap.className = 'crop-gap';
+        gap.setAttribute('role', 'separator');
+        frag.append(gap);
+        p = null;
+      }
+      if (!p || para !== paragraph.index) {
+        p = document.createElement('p');
+        p.className = 'para';
+        frag.append(p);
+        para = paragraph.index;
+        cursor = -1;
+      }
       if (cursor >= 0 && s.start > cursor) p.append(doc.text.slice(cursor, s.start));
       cursor = s.end;
+      skipped = false;
+      shown++;
 
-      const op = result.ops[opOf[si]];
       const span = document.createElement('span');
       span.className = 's ' + CLASS[op.type] + (op.movedTo !== undefined ? ' mv' : '');
       span.dataset.i = String(si);
@@ -54,25 +76,44 @@ export function renderSide(container, result, side) {
       els[si] = span;
       p.append(span);
     }
-    frag.append(p);
+  }
+
+  if (shown === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = doc.sentences.length === 0
+      ? 'Nothing here yet. Open a file, drop one here, or press Edit to paste text.'
+      : `No ${LABEL[filter]} sentences in this version.`;
+    frag.append(empty);
   }
 
   container.replaceChildren(frag);
   return els;
 }
 
-/** Sentence indices on each side that belong with the hovered sentence. */
-export function linkedSentences(result, side, index) {
-  const opOf = side === 'left' ? result.leftOp : result.rightOp;
-  const k = opOf[index];
-  if (k < 0) return { left: [], right: [] };
-  const op = result.ops[k];
-  const left = [...op.left];
-  const right = [...op.right];
-  if (op.movedTo !== undefined) {
-    const other = result.ops[op.movedTo];
-    left.push(...other.left);
-    right.push(...other.right);
+/**
+ * Renders plain text with each sentence in a span, character for character,
+ * for the layer under the draft's textarea. No change colours.
+ * @param {HTMLElement} container
+ * @param {import('../engine/segment.js').SegmentedDoc} doc
+ * @returns {HTMLElement[]} the span for each sentence index
+ */
+export function renderMirror(container, doc) {
+  const els = new Array(doc.sentences.length);
+  const frag = document.createDocumentFragment();
+  let cursor = 0;
+  for (const s of doc.sentences) {
+    if (s.start > cursor) frag.append(doc.text.slice(cursor, s.start));
+    const span = document.createElement('span');
+    span.className = 's';
+    span.dataset.i = String(s.index);
+    span.textContent = s.text;
+    frag.append(span);
+    els[s.index] = span;
+    cursor = s.end;
   }
-  return { left, right };
+  // A zero-width space keeps a trailing newline's empty line, as a textarea shows it.
+  frag.append(doc.text.slice(cursor) + '​');
+  container.replaceChildren(frag);
+  return els;
 }

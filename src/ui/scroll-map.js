@@ -42,25 +42,62 @@ export function interpolate(v, from, to) {
 }
 
 /**
- * Where the other pane should scroll to.
+ * Distance from the top of the viewport to the reading line: the line that is
+ * kept aligned across panes. Every pane uses the same line, so matching
+ * sentences sit at the same height on screen.
  *
- * The line we keep aligned slides down the viewport as you scroll (top of the
- * viewport at the start, bottom at the end), so both panes can always reach
- * their first and last lines.
+ * The line normally sits at `fraction` of the viewport. In the first and last
+ * stretch of scrolling it eases to the very top and very bottom, so that at
+ * either end of the leading pane the other panes reach their ends too.
  *
- * @param {{ scrollTop: number, viewport: number, content: number }} src
- * @param {{ viewport: number, content: number }} dst
- * @param {number[]} from anchor offsets in the source pane
- * @param {number[]} to matching anchor offsets in the other pane
+ * @param {number} scrollTop
+ * @param {number} viewport
+ * @param {number} content
+ * @param {number} fraction 0..1
  */
-export function syncedScrollTop(src, dst, from, to) {
-  const srcMax = src.content - src.viewport;
-  const dstMax = dst.content - dst.viewport;
-  if (dstMax <= 0) return 0;
-  const progress = srcMax > 0 ? Math.min(1, Math.max(0, src.scrollTop / srcMax)) : 0;
-  const ref = src.scrollTop + src.viewport * progress;
-  const mapped = interpolate(ref, from, to);
-  // Solve T + viewport * (T / dstMax) = mapped for T.
-  const t = (mapped * dstMax) / dst.content;
-  return Math.min(dstMax, Math.max(0, t));
+export function referenceOffset(scrollTop, viewport, content, fraction) {
+  const max = content - viewport;
+  if (max <= 0) return 0;
+  const s = Math.min(max, Math.max(0, scrollTop));
+  // Short documents: slide the line through the viewport as you scroll.
+  if (max < viewport) return viewport * (s / max);
+  const atMost = s; // at the top, the line is at the top
+  const atLeast = viewport - (max - s); // at the bottom, at the bottom
+  return Math.min(atMost, Math.max(atLeast, fraction * viewport));
+}
+
+/**
+ * Where to put a pane so that content offset `ref` sits `offset` below the top
+ * of its viewport, within what the pane can scroll to.
+ */
+export function scrollTopFor(ref, offset, viewport, content) {
+  const max = Math.max(0, content - viewport);
+  return Math.min(max, Math.max(0, ref - offset));
+}
+
+/**
+ * Click-to-align: chooses one viewport offset at which every pane can show its
+ * target line, staying as close as possible to `preferred` (where the clicked
+ * line already is). Returns the offset and each pane's scrollTop.
+ *
+ * @param {number[]} targets content offset to align in each pane
+ * @param {number[]} maxes each pane's maximum scrollTop
+ * @param {number} preferred current viewport offset of the clicked line
+ * @param {number} clicked index of the clicked pane (kept reachable first)
+ */
+export function alignPanes(targets, maxes, preferred, clicked) {
+  let lo = -Infinity;
+  let hi = Infinity;
+  targets.forEach((y, i) => {
+    lo = Math.max(lo, y - maxes[i]);
+    hi = Math.min(hi, y);
+  });
+  if (lo > hi) {
+    // No single line works for every pane: favour the clicked one.
+    lo = targets[clicked] - maxes[clicked];
+    hi = targets[clicked];
+  }
+  const offset = Math.min(hi, Math.max(lo, preferred));
+  const tops = targets.map((y, i) => Math.min(maxes[i], Math.max(0, y - offset)));
+  return { offset, tops };
 }

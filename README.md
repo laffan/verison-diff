@@ -1,6 +1,6 @@
 # Version Diff
 
-A side-by-side diff for prose. Instead of flagging whole lines, it works sentence by sentence: each sentence on the left (original) and right (revised) is marked as unchanged, **edited** (orange, with the changed words picked out), **removed** (red) or **added** (green). Hovering a sentence highlights its counterpart on the other side, and the two panes scroll together, anchored on matching sentences.
+A side-by-side diff for prose. Instead of flagging whole lines, it works sentence by sentence: each sentence on the left (original) and right (revised) is marked as unchanged, **edited** (orange, with the changed words picked out), **removed** (red) or **added** (green). Hovering a sentence highlights its counterpart on the other side, and the panes scroll together, anchored on matching sentences.
 
 It is a static site with no build step and no dependencies.
 
@@ -9,7 +9,10 @@ It is a static site with no build step and no dependencies.
 - Press **Edit** to paste text into either side, then **Compare** (or Ctrl/Cmd+Enter).
 - **Open…** or drop a file on a pane to load `.txt`, `.md` and similar plain-text files.
 - **Swap** exchanges the two sides; **Sync scroll** turns linked scrolling on or off.
-- Your two documents are kept in the browser's local storage between visits.
+- **Click a sentence** to slide the other columns so its counterpart starts at the same height. The height you clicked at becomes the line that scrolling keeps aligned.
+- **Click a count** in the top bar (edited, added, removed, moved) to show only that kind of sentence, with a dashed divider wherever other text was left out. Click any sentence to bring the full text back with that sentence where it was on screen, or click the count again.
+- **Draft** opens a third column with an editable copy of the revised text. Type in it directly (no need for Edit mode); **Copy** puts it on the clipboard and **Reset** replaces it with the revised text again. It scrolls with the other columns and hovering links its sentences to theirs, without change highlighting. A draft you have not edited follows the revised text when that changes; an edited one is kept.
+- Your documents and the draft are kept in the browser's local storage between visits.
 
 ## Run locally
 
@@ -35,7 +38,7 @@ npm test
 4. **Moves.** A removed sentence that reappears verbatim elsewhere is linked to its new position (shown with a dashed underline; hover shows both ends).
 5. **Word diff** (`src/engine/worddiff.js`). Edited pairs get a word-level LCS diff.
 
-Synced scrolling (`src/ui/scroll-map.js`) builds a piecewise-linear map from the top and bottom of every aligned sentence pair, and keeps the line at a reference point aligned. That reference slides from the top of the viewport to the bottom as you scroll, so both panes can always reach their first and last lines.
+Synced scrolling (`src/ui/scroll-map.js`, `src/ui/scroll-sync.js`) builds a piecewise-linear map from the top and bottom of every aligned sentence pair, and keeps one reading line aligned across the panes: by default a third of the way down the viewport, or wherever you last clicked a sentence. Every pane uses the same line, so matching sentences sit side by side. In the first and last viewport of scrolling the line eases to the very top and bottom, so every pane can reach its first and last lines. The columns form a chain (original ↔ revised ↔ draft); the draft is linked to the revised text by running the same sentence alignment between them. When panes are moved by hand, the difference is kept and fades out as you scroll, so nothing jumps.
 
 ### Known limits
 
@@ -49,9 +52,9 @@ Synced scrolling (`src/ui/scroll-map.js`) builds a piecewise-linear map from the
 ```
 index.html, styles.css
 src/engine/    pure diff engine, no DOM (segment, lcs, align, worddiff)
-src/ui/        rendering, hover links, synced scrolling
+src/ui/        rendering, cross-column links, synced scrolling, draft column
 src/platform/  file and storage adapters (the only browser-specific I/O)
-test/          node:test suites for the engine and scroll math
+test/          node:test suites for the engine, scroll math and column links
 ```
 
 ## Deploying
