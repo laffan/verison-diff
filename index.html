@@ -18,6 +18,7 @@
       </label>
       <button type="button" id="swap" title="Swap left and right">Swap</button>
       <button type="button" id="mode" class="primary">Edit</button>
+      <button type="button" id="draft-toggle" aria-pressed="false" title="Show a third column with an editable copy of the revised text">Draft</button>
     </div>
   </header>
 
@@ -29,7 +30,7 @@
       </div>
       <div class="pane-body" tabindex="0">
         <div class="doc"></div>
-        <textarea spellcheck="false" placeholder="Paste the original text here"></textarea>
+        <textarea class="editor" spellcheck="false" placeholder="Paste the original text here"></textarea>
       </div>
     </section>
 
@@ -40,7 +41,23 @@
       </div>
       <div class="pane-body" tabindex="0">
         <div class="doc"></div>
-        <textarea spellcheck="false" placeholder="Paste the revised text here"></textarea>
+        <textarea class="editor" spellcheck="false" placeholder="Paste the revised text here"></textarea>
+      </div>
+    </section>
+
+    <section class="pane" data-side="draft" aria-label="Draft" hidden>
+      <div class="pane-head">
+        <span class="name">Draft</span>
+        <span class="pane-tools">
+          <button type="button" class="reset link" title="Replace the draft with the revised text">Reset</button>
+          <button type="button" class="copy" title="Copy the draft to the clipboard">Copy</button>
+        </span>
+      </div>
+      <div class="pane-body">
+        <div class="draft">
+          <div class="draft-mirror" aria-hidden="true"></div>
+          <textarea class="draft-input" aria-label="Draft text" placeholder="Write here"></textarea>
+        </div>
       </div>
     </section>
   </main>

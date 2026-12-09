@@ -89,10 +89,18 @@ button.link:hover { color: var(--fg); }
 .stats {
   flex: 1;
   display: flex;
-  gap: 14px;
+  margin-left: -7px;
   color: var(--muted);
   font-size: 13px;
 }
+.stat {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: inherit;
+}
+.stat:hover { border-color: var(--line); color: var(--fg); }
+.stat[aria-pressed="true"] { border-color: var(--muted); color: var(--fg); background: var(--surface); }
 .stat::before {
   content: "";
   display: inline-block;
@@ -107,6 +115,7 @@ button.link:hover { color: var(--fg); }
 .stat.rm::before { background: var(--rm-dot); }
 .stat.mv::before { background: transparent; border: 1.5px dashed var(--muted); width: 6px; height: 6px; }
 .actions { display: flex; align-items: center; gap: 8px; }
+button[aria-pressed="true"] { border-color: var(--muted); background: var(--surface); }
 .toggle { display: flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; user-select: none; }
 
 /* Panes */
@@ -116,6 +125,8 @@ button.link:hover { color: var(--fg); }
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+body[data-draft="on"] .panes { grid-template-columns: 1fr 1fr 1fr; }
+.pane[hidden] { display: none; }
 .pane {
   display: flex;
   flex-direction: column;
@@ -147,6 +158,8 @@ button.link:hover { color: var(--fg); }
   border-bottom: 1px solid var(--line);
   flex: none;
 }
+.pane-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.pane-tools .copy { padding: 1px 10px; font-size: 12px; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane-body {
   flex: 1;
@@ -189,8 +202,55 @@ button.link:hover { color: var(--fg); }
 .s.hl { box-shadow: 0 0 0 1.5px var(--accent); }
 .s.eq.hl { background: var(--hl); }
 
+/* Filtered view: only one kind of change, with a divider where text was left out */
+.crop-gap {
+  height: 0;
+  border-top: 1px dashed var(--line);
+  margin: 1.1em 0 1.3em;
+}
+
+/* Draft column: a textarea laid exactly over a mirror of its text. The mirror
+   (transparent text, sentence spans) gives the highlight and scroll anchors. */
+.draft {
+  position: relative;
+  max-width: 68ch;
+  min-height: 100%;
+  margin: 0 auto;
+}
+.draft-mirror,
+.draft-input {
+  display: block;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 28px 32px 40vh;
+  font-family: var(--prose);
+  font-size: 17px;
+  line-height: 1.7;
+  letter-spacing: normal;
+  word-spacing: normal;
+  tab-size: 8;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.draft-mirror { color: transparent; }
+.draft-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  caret-color: var(--fg);
+}
+.draft-mirror .s.hl { background: var(--hl); }
+
 /* Edit mode */
-.pane textarea {
+.pane .editor {
   display: none;
   width: 100%;
   height: 100%;
@@ -204,15 +264,15 @@ button.link:hover { color: var(--fg); }
   font-size: 16px;
   line-height: 1.6;
 }
-body[data-mode="edit"] .pane textarea { display: block; }
+body[data-mode="edit"] .pane .editor { display: block; }
 body[data-mode="edit"] .doc { display: none; }
-body[data-mode="edit"] .pane-body { overflow: hidden; }
+body[data-mode="edit"] .pane:not([data-side="draft"]) .pane-body { overflow: hidden; }
 body[data-mode="edit"] .toggle { visibility: hidden; }
 
 @media (max-width: 720px) {
   .bar { gap: 10px; padding: 0 10px; }
   .brand { display: none; }
   .stats { gap: 8px; font-size: 12px; }
-  .doc { padding: 16px 14px 40vh; font-size: 15px; }
+  .doc, .draft-mirror, .draft-input { padding: 16px 14px 40vh; font-size: 15px; }
   .pane-head { padding: 6px 12px; }
 }
